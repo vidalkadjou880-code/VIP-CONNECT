@@ -1,3 +1,5 @@
+> **Document historique (octobre 2026).** L'architecture décrite ici a changé : voir [README.md](README.md) et [MISE_EN_LIGNE.md](MISE_EN_LIGNE.md).
+
 # 🚀 VIP Connect - Rapport d'État & Feuille de Route pour le Déploiement
 
 **Projet** : VIP Connect - Transport Inter-urbain Douala ↔ Yaoundé  

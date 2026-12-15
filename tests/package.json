@@ -1,0 +1,12 @@
+{
+  "name": "vip-connect-tests",
+  "private": true,
+  "scripts": {
+    "test": "node --test --test-concurrency=1"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.3.0",
+    "jsqr": "^1.4.0",
+    "playwright-core": "^1.50.0"
+  }
+}

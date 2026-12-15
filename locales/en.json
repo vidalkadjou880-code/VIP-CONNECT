@@ -24,8 +24,8 @@
     "benefit_safety_desc": "Experienced professional drivers, geo-tracked vehicles, and systematic traveler identity verification.",
     "benefit_booking_title": "Smart Booking",
     "benefit_booking_desc": "Select your slot and choose your exact seat on board in real time.",
-    "benefit_momo_title": "Mobile Payment",
-    "benefit_momo_desc": "Pay for your bookings instantly and securely via Orange Money or MTN MoMo.",
+    "benefit_momo_title": "Simple Payment",
+    "benefit_momo_desc": "Book your seat online and pay at the agency before departure.",
     "benefit_vehicles_title": "High-End Vehicles",
     "benefit_vehicles_desc": "Travel in modern sedans and luxury SUVs that are regularly inspected.",
     "price_title": "One Transparent Fare",
@@ -44,7 +44,9 @@
     "dest_yaounde_tag": "Political Capital",
     "dest_yaounde_desc": "Find our VIP Connect agency in the city center for a peaceful departure to the political heart of the nation.",
     "dest_douala_tag": "Economic Capital",
-    "dest_douala_desc": "Travel to or from the busy economic metropolis and major business hub of Cameroon."
+    "dest_douala_desc": "Travel to or from the busy economic metropolis and major business hub of Cameroon.",
+    "price_roundtrip_amount": "35 000 FCFA",
+    "price_roundtrip_label": "Round trip"
   },
   "login": {
     "title": "Access the VIP Experience",
@@ -76,8 +78,8 @@
   },
   "forgot": {
     "title": "Reset Password",
-    "subtitle": "Enter your phone number or email to regain access to your account.",
-    "identifier_label": "Phone or Email",
+    "subtitle": "Enter the email address of your account to receive a verification code.",
+    "identifier_label": "Email address",
     "identifier_placeholder": "+237 6xx xx xx xx or name@example.com",
     "submit_btn": "Reset my password",
     "back_login": "Back to login"
@@ -105,7 +107,12 @@
     "status_pending_redirect": "<strong>Status: Verification in progress.</strong><br>Your identity documents have been submitted and are currently being reviewed by our administrative team. Shuttle booking will be enabled upon account approval.",
     "status_rejected": "<strong>Status: Application rejected.</strong><br>Reason: {motif}<br>Please submit clear and correct documents again.",
     "status_approved": "<strong>Status: Identity verified!</strong><br>Congratulations, your identity has been approved by VIP Connect. You can now book your tickets.",
-    "validated_badge": "Identity Verified ✓"
+    "validated_badge": "Identity Verified ✓",
+    "camera_open_recto": "<span>Take Front Photo</span>",
+    "camera_open_verso": "<span>Take Back Photo</span>",
+    "camera_open_selfie": "<span>Take a Live Selfie</span>",
+    "camera_cancel": "Cancel",
+    "camera_capture": "Capture"
   },
   "dashboard": {
     "kyc_banner_title": "Identity Verification Required",
@@ -124,26 +131,25 @@
     "book_schedules": "Available Departures (Daily Schedules)",
     "book_vehicles": "Available Vehicles",
     "book_seat": "Select Your Seat",
-    "book_momo_number": "Mobile Money Number (Payer)",
-    "book_momo_placeholder": "6xx xx xx xx",
-    "book_momo_desc": "Payment is processed immediately via Orange Money or MTN MoMo.",
-    "book_pay_btn": "Book & Pay ({amount} FCFA)",
+    "book_pay_btn": "Book ({amount} FCFA)",
     "schedule_available": "Available",
     "schedule_full": "Full",
     "schedule_no_departures": "No departures available for today on this route.",
-    "schedule_choose_day": "Please select a departure day."
+    "schedule_choose_day": "Please select a departure day.",
+    "book_phone": "Traveller's phone number",
+    "book_phone_desc": "Your seat is reserved right away. Payment is made at the agency before departure.",
+    "book_trip_type": "Trip type",
+    "trip_oneway": "One way (20 000 FCFA)",
+    "trip_roundtrip": "Round trip (35 000 FCFA)"
   },
   "payment_modal": {
-    "title": "Secure Payment",
-    "subtitle": "Select your Cameroonian operator and proceed to payment.",
+    "title": "Confirm your booking",
+    "subtitle": "Check your trip. Payment is made at the agency before departure.",
     "summary_route": "Route",
     "summary_datetime": "Date & Time",
     "summary_amount": "Amount",
-    "momo_ussd_simulator": "Mobile Money Authorization Simulator",
-    "ussd_prompt": "<strong>[SIMULATION {provider}]</strong><br>Enter your 4-digit test PIN to confirm the payment of {amount} FCFA.",
-    "cancel_btn": "Cancel",
-    "confirm_btn": "Confirm PIN",
-    "trigger_payment_btn": "Start Billing via {provider} ({amount} FCFA)"
+    "confirm_btn": "Confirm my booking",
+    "summary_seat": "Seat"
   },
   "reviews": {
     "title": "Passenger Experiences",
@@ -175,7 +181,7 @@
     "table_route": "Route",
     "table_passenger": "Passenger",
     "table_phone": "Phone",
-    "table_tx": "Payment Tx",
+    "table_tx": "Amount / Ref.",
     "table_status": "Status",
     "status_paid": "Paid",
     "tab_kyc_title": "Identity Dossiers (ID Card / Passport)",
@@ -195,11 +201,11 @@
     "status_rejected": "Rejected",
     "status_not_submitted": "Not Submitted",
     "no_documents": "No docs",
-    "tab_finance_title": "Mobile Money Payment Tracker",
+    "tab_finance_title": "Payment Tracker",
     "stat_revenue": "Total Revenue",
     "stat_transactions": "Validated Transactions",
     "stat_tickets": "Tickets Sold",
-    "no_payments": "No Mobile Money transactions recorded.",
+    "no_payments": "No payments recorded.",
     "table_tx_date": "Transaction Date",
     "table_tx_id": "Payment ID",
     "table_operator": "Operator",
@@ -263,7 +269,8 @@
     "review_success": "Thank you for your review!",
     "kyc_approved": "Dossier of {name} successfully validated.",
     "kyc_rejected": "Dossier for {name} rejected.",
-    "kyc_prompt_reject": "Specify the reason for rejecting the identity file:"
+    "kyc_prompt_reject": "Specify the reason for rejecting the identity file:",
+    "booking_success": "Seat reserved! Booking: {resId}"
   },
   "ticket": {
     "title": "E-Ticket / Boarding Pass",

@@ -1,0 +1,28 @@
+name: Rappels de départ
+
+# Envoie les emails « moins de 2 h » et « moins de 1 h », même si personne n'a l'application ouverte.
+# Heures UTC : le Cameroun est à UTC+1. Départs à 04h30, 10h00 et 15h00.
+# À configurer dans GitHub > Settings > Secrets and variables > Actions :
+#   secret CRON_SECRET (le même que sur Vercel) et variable APP_URL (adresse du site)
+on:
+  schedule:
+    - cron: '40 1,2 * * *'
+    - cron: '10 7,8,12,13 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  rappels:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Déclencher l'envoi
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          APP_URL: ${{ vars.APP_URL }}
+        run: |
+          if [ -z "$CRON_SECRET" ] || [ -z "$APP_URL" ]; then
+            echo "CRON_SECRET ou APP_URL manquant dans les réglages GitHub."
+            exit 1
+          fi
+          curl --fail-with-body -sS --max-time 90 -X POST "$APP_URL/api/cron/reminders" -H "Authorization: Bearer $CRON_SECRET"

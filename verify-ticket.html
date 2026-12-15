@@ -75,125 +75,96 @@
         Chargement des informations du billet...
       </div>
 
+      <div id="board-error" class="err"></div>
       <button id="btn-mark-boarded" class="btn btn-green" onclick="confirmPassengerBoarded()">
         <i class="fas fa-check-double"></i> Voyagé (Confirmer l'embarquement)
       </button>
     </div>
   </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="supabase-client.js?v=20261120c"></script>
+  <script src="js/vendor/supabase-2.120.1.js"></script>
+  <script src="supabase-client.js"></script>
   <script>
-    const params = new URLSearchParams(window.location.search);
-    const resId = (params.get('res') || '').trim();
-    let expectedPin = '2846';
-    let currentReservation = null;
+    // Le code saisi est vérifié par la base : cette page ne le connaît pas et ne lit rien sans lui.
+    const $ = id => document.getElementById(id);
+    const resId = (new URLSearchParams(window.location.search).get('res') || '').trim();
+    const ERRORS = {
+      pin_required: 'Code de vérification incorrect. Veuillez réessayer.',
+      too_many_attempts: 'Trop de codes incorrects. Réessayez dans une heure, ou connectez-vous avec un compte chauffeur.',
+      not_found: 'Billet introuvable. Vérifiez la référence.',
+      cancelled: 'Cette réservation est annulée. Ne pas embarquer.',
+      not_paid: "Billet non réglé. Faites enregistrer le règlement par l'administration avant l'embarquement.",
+      wrong_date: "Ce billet n'est pas valable pour un départ aujourd'hui.",
+      network: 'Connexion impossible. Vérifiez le réseau puis réessayez.'
+    };
+    const SEATS = { front: 'Avant (Place 1)', back_left: 'Arrière Gauche (Place 2)', back_right: 'Arrière Droite (Place 3)' };
+    const PAYMENT = { paye: 'Réglé ✓', a_payer: 'NON RÉGLÉ', annule: 'ANNULÉ' };
+    let pin = null;
 
-    document.getElementById('scan-res-id').innerText = resId || 'INCONNU';
+    $('scan-res-id').textContent = resId || 'INCONNU';
 
-    async function loadVerificationContext() {
-      // Charger le code PIN depuis Supabase (ou localStorage, défaut 2846)
-      try {
-        const localPin = localStorage.getItem('vip_qr_pin');
-        if (localPin) expectedPin = localPin;
-      } catch (e) {}
-
-      if (window.vipSupabase && typeof window.vipSupabase.getSetting === 'function') {
-        const remotePin = await window.vipSupabase.getSetting('qr_verification_pin');
-        if (remotePin) expectedPin = String(remotePin).trim();
-      }
+    async function callTicket(board) {
+      try { return await window.vipSupabase.staffTicket(resId, pin, board); } catch (err) { return { error: 'network' }; }
     }
-    loadVerificationContext();
+
+    function showError(code) {
+      const el = $('step-board').classList.contains('hidden') ? $('pin-error') : $('board-error');
+      el.textContent = ERRORS[code] || ERRORS.network;
+      el.style.display = 'block';
+    }
+
+    function showTicket(t) {
+      $('step-pin').classList.add('hidden');
+      $('step-board').classList.remove('hidden');
+      const rows = [
+        ['Référence', t.id], ['Passager', t.passenger_name], ['Téléphone', t.phone || '-'], ['Trajet', t.route],
+        ['Départ', `${t.date} à ${t.time}`], ['Place', `Véhicule ${t.vehicle_id}, ${SEATS[t.seat_id] || t.seat_id}`],
+        ['Règlement', PAYMENT[t.payment_status] || t.payment_status], ['Bagages inclus', '23 kg (malle arrière) + 7 kg (à main)']
+      ];
+      $('ticket-details-box').replaceChildren(...rows.map(([label, value]) => {
+        const row = document.createElement('div');
+        const strong = document.createElement('strong');
+        strong.textContent = label + ' : ';
+        row.append(strong, value);
+        return row;
+      }));
+      $('already-boarded').classList.toggle('hidden', !t.boarded);
+      const btn = $('btn-mark-boarded');
+      btn.classList.toggle('hidden', t.boarded || t.payment_status === 'annule');
+      btn.disabled = false;
+      $('board-error').style.display = 'none';
+      if (!t.boarded && t.payment_status === 'annule') showError('cancelled');
+      else if (!t.boarded && t.payment_status !== 'paye') showError('not_paid');
+    }
 
     async function verifyStaffPin() {
-      const entered = (document.getElementById('staff-pin-input').value || '').trim();
-      const errEl = document.getElementById('pin-error');
-      if (!entered || entered !== expectedPin) {
-        errEl.style.display = 'block';
-        return;
-      }
-      errEl.style.display = 'none';
-      document.getElementById('step-pin').classList.add('hidden');
-      document.getElementById('step-board').classList.remove('hidden');
-      await loadReservationDetails();
-    }
-
-    async function loadReservationDetails() {
-      const box = document.getElementById('ticket-details-box');
-      if (!resId) {
-        box.innerHTML = '<strong>Aucune référence de billet détectée dans le QR Code.</strong>';
-        document.getElementById('btn-mark-boarded').classList.add('hidden');
-        return;
-      }
-
-      if (window.vipSupabase && typeof window.vipSupabase.fetchReservationById === 'function') {
-        currentReservation = await window.vipSupabase.fetchReservationById(resId);
-      }
-      if (!currentReservation) {
-        try {
-          const allLocal = JSON.parse(localStorage.getItem('vip_reservations') || '[]');
-          currentReservation = allLocal.find(r => r.id === resId) || null;
-        } catch (e) {}
-      }
-
-      if (!currentReservation) {
-        box.innerHTML = `<strong>Billet ${resId} introuvable dans la base.</strong><br>Vérifiez la connexion internet ou la référence.`;
-        return;
-      }
-
-      const seatMap = { front: 'Avant (Place 1)', back_left: 'Arrière Gauche (Place 2)', back_right: 'Arrière Droite (Place 3)' };
-      const seatLabel = seatMap[currentReservation.seatId || currentReservation.seat_id] || (currentReservation.seatId || currentReservation.seat_id || 'Confirmé');
-
-      box.innerHTML = `
-        <div><strong>Référence :</strong> <span style="font-family:monospace;">${currentReservation.id}</span></div>
-        <div><strong>Passager :</strong> ${currentReservation.passengerName || currentReservation.passenger_name || 'Voyageur VIP'}</div>
-        <div><strong>Téléphone :</strong> ${currentReservation.phone || '-'}</div>
-        <div><strong>Trajet :</strong> ${currentReservation.route || '-'}</div>
-        <div><strong>Départ :</strong> ${currentReservation.date || '-'} à <strong>${currentReservation.time || '-'}</strong></div>
-        <div><strong>Véhicule & Place :</strong> Véhicule #${currentReservation.vehicleId || currentReservation.vehicle_id || 1} — ${seatLabel}</div>
-        <div><strong>Bagages inclus :</strong> 23 kg (malle arrière) + 7 kg (bagage à main)</div>
-      `;
-
-      if (currentReservation.boarded) {
-        document.getElementById('already-boarded').classList.remove('hidden');
-        const btn = document.getElementById('btn-mark-boarded');
-        btn.disabled = true;
-        btn.innerHTML = '<i class="fas fa-check-circle"></i> Déjà validé : A voyagé ✓';
-        btn.style.opacity = '0.65';
-      }
+      const entered = $('staff-pin-input').value.trim();
+      if (!entered) return showError('pin_required');
+      if (!resId) return showError('not_found');
+      pin = entered;
+      const result = await callTicket(false);
+      if (result.error) showError(result.error); else showTicket(result.ticket);
     }
 
     async function confirmPassengerBoarded() {
-      if (!resId) return;
-      const btn = document.getElementById('btn-mark-boarded');
-      btn.disabled = true;
-      btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Validation en cours...';
-
-      const nowIso = new Date().toISOString();
-      // 1. Mise à jour dans Supabase
-      if (window.vipSupabase && typeof window.vipSupabase.markReservationBoarded === 'function') {
-        await window.vipSupabase.markReservationBoarded(resId, nowIso);
+      $('btn-mark-boarded').disabled = true;
+      const result = await callTicket(true);
+      if (result.error) {
+        showError(result.error);
+        $('btn-mark-boarded').disabled = false;
+      } else {
+        showTicket(result.ticket);
       }
-      // 2. Mise à jour dans localStorage si présent
-      try {
-        const allLocal = JSON.parse(localStorage.getItem('vip_reservations') || '[]');
-        const idx = allLocal.findIndex(r => r.id === resId);
-        if (idx >= 0) {
-          allLocal[idx].boarded = true;
-          allLocal[idx].boardedAt = nowIso;
-          localStorage.setItem('vip_reservations', JSON.stringify(allLocal));
-        }
-      } catch (e) {}
-
-      document.getElementById('already-boarded').classList.remove('hidden');
-      document.getElementById('already-boarded').innerHTML = '<i class="fas fa-circle-check"></i> Embarquement validé ! Le client est marqué « A voyagé ✓ » dans la console Admin.';
-      btn.innerHTML = '<i class="fas fa-check-circle"></i> Validé : A voyagé ✓';
-      btn.style.opacity = '0.7';
     }
 
-    document.getElementById('staff-pin-input').addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') verifyStaffPin();
-    });
+    $('staff-pin-input').addEventListener('keydown', e => { if (e.key === 'Enter') verifyStaffPin(); });
+
+    // Chauffeur ou administrateur déjà connecté sur ce téléphone : pas de code à saisir
+    (async () => {
+      if (!resId || !await window.vipSupabase.getSession()) return;
+      const result = await callTicket(false);
+      if (result.ticket) showTicket(result.ticket);
+    })();
   </script>
 </body>
 </html>

@@ -4,47 +4,36 @@
  * et les rappels de départ.
  */
 
-const CACHE_NAME = 'vip-connect-v18';
-const CORE_ASSETS = [
-    '/manifest.json',
-    '/images/vip_connect_logo.png'
-];
+const CACHE_NAME = 'vip-connect-v19';
 
-// Installation du Service Worker
 self.addEventListener('install', (event) => {
     self.skipWaiting();
-    event.waitUntil(
-        caches.open(CACHE_NAME).then((cache) => {
-            return cache.addAll(CORE_ASSETS).catch((err) => {
-                console.warn('[SW] Cache non-bloquant des assets statiques:', err);
-            });
-        })
-    );
+    event.waitUntil(caches.open(CACHE_NAME).then((cache) =>
+        cache.addAll(['/', '/style.css', '/manifest.json', '/images/vip_connect_logo.png'])
+    ).catch((err) => console.warn('[SW] Cache initial incomplet :', err)));
 });
 
-// Activation et nettoyage des anciens caches
 self.addEventListener('activate', (event) => {
     event.waitUntil(
-        caches.keys().then((cacheNames) => {
-            return Promise.all(
-                cacheNames.map((name) => {
-                    return caches.delete(name);
-                })
-            );
-        }).then(() => self.clients.claim())
+        caches.keys()
+            .then((names) => Promise.all(names.filter((name) => name !== CACHE_NAME).map((name) => caches.delete(name))))
+            .then(() => self.clients.claim())
     );
 });
 
-// Interception réseau avec stratégie Network-First sans cache disque obsolète
+// Réseau d'abord, dernière version connue si le réseau tombe.
+// Seuls les fichiers du site sont gardés : jamais l'API, les données ou les adresses avec paramètres.
 self.addEventListener('fetch', (event) => {
-    // Ne pas intercepter les requêtes API ou Supabase
-    if (event.request.url.includes('/api/') || event.request.url.includes('supabase.co')) {
-        return;
-    }
+    const url = new URL(event.request.url);
+    if (event.request.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
     event.respondWith(
-        fetch(event.request, { cache: 'no-store' }).catch(() => {
-            return caches.match(event.request);
-        })
+        fetch(event.request).then((response) => {
+            if (response.ok && !url.search) {
+                const copy = response.clone();
+                event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)));
+            }
+            return response;
+        }).catch(async () => (await caches.match(event.request)) || Response.error())
     );
 });
 

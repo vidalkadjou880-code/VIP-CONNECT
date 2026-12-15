@@ -1,0 +1,11 @@
+# Fichiers qui ne doivent pas être publiés avec le site
+.env*
+*.md
+.github
+server.js
+supabase
+tests
+logs
+scratch*
+videos-annonces
+images/*.jfif

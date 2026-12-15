@@ -1,57 +1,46 @@
-# VIP - Application Web de Réservation Premium
+# VIP Connect
 
-VIP est une application web moderne et responsive conçue pour une agence de transport inter-urbain haut de gamme assurant la liaison **Douala ↔ Yaoundé** avec des véhicules personnels climatisés (limités à 3 passagers).
+Réservation de navettes **Douala ↔ Yaoundé** : 3 places par véhicule, identité vérifiée, billet PDF avec QR code, suivi GPS, espace chauffeur et console d'administration.
 
----
+Pour publier une nouvelle version, suivre [MISE_EN_LIGNE.md](MISE_EN_LIGNE.md).
 
-## 🌟 Fonctionnalités
+## Organisation
 
-### 🚗 Côté Client :
-1. **Design & Identité Visuelle Premium** : Thème sombre (anthracite/noir) rehaussé de finitions dorées, structure moderne avec effet de flou de verre (*glassmorphism*) et micro-animations fluides.
-2. **Inscription & Connexion Sécurisées** : Authentification par email/téléphone et mot de passe.
-3. **Vérification d'Identité (KYC) Obligatoire** : Module d'envoi chiffré localement des documents (Recto de CNI/Passeport, Verso, Selfie) avec zone de glisser-déposer (*Drag & Drop*) et prévisualisation instantanée. L'accès aux réservations reste bloqué tant que l'identité n'a pas été validée.
-4. **Calculateur Dynamique d'Horaires** : Les trajets disponibles sont filtrés dynamiquement selon l'heure courante de votre appareil.
-   - **Douala → Yaoundé** : 04h30, 15h00
-   - **Yaoundé → Douala** : 10h00, 15h00
-5. **Gestion de Capacité stricte** : Réservation bloquée à un maximum de 3 places par véhicule par créneau horaire.
-6. **Simulateur de Paiement Mobile Money** : Choix entre Orange Money et MTN MoMo. Simulation visuelle réaliste d'une invite USSD sur mobile pour valider la transaction par code PIN.
+| Emplacement | Rôle |
+|---|---|
+| `index.html`, `style.css`, `locales/` | Page unique, styles, textes français et anglais |
+| `js/` | Logique de l'application, un fichier par domaine (`booking.js`, `ticket.js`, `admin.js`…) |
+| `js/vendor/` | Bibliothèques : Supabase 2.120.1, Leaflet 1.9.4, qrcode-generator 1.4.4 |
+| `supabase-client.js` | Seul point d'accès aux données |
+| `verify-ticket.html` | Contrôle d'un billet après lecture du QR code |
+| `api/` | Fonctions serveur Vercel : connexion par téléphone, emails, rappels |
+| `supabase/migrations/` | Structure de la base et **règles d'accès** |
+| `server.js` | Serveur de développement local uniquement |
 
-### 🛡️ Côté Administrateur (Console de Gestion) :
-1. **Suivi des Réservations** : Tableau détaillé des billets vendus par trajet/date/heure.
-2. **Examen KYC (CNI / Selfie)** : Consultation et validation/rejet des pièces d'identité soumises par les clients avec journal d'audit.
-3. **Suivi Financier** : Rapports de revenus globaux, nombre de transactions valides et de places vendues.
-4. **Grille des Véhicules** : Vue d'ensemble de l'occupation des voitures et listes nominatives des passagers par navette.
+## Règles à respecter
 
----
+- **La sécurité est dans la base.** Prix, places, rôles et droits sont décidés par les migrations. Cacher un bouton ne protège rien.
+- Toute valeur affichée dans du HTML passe par `this.esc()`, et par `this.jsArg()` dans un attribut `onclick`.
+- Un message de succès ne s'affiche que si l'opération a réellement réussi.
+- Les heures sont celles du Cameroun (UTC+1) : utiliser `this.today()` et `this.departureDate()`.
 
-## 🚀 Démarrage Rapide
+## Développement
 
-L'application a été développée comme une **Single Page Application (SPA) autonome**. Aucun serveur, base de données PostgreSQL complexe ou package Node.js externe n'est requis pour exécuter cette version de démonstration.
+```bash
+node server.js            # http://localhost:3000, utilise le fichier .env
+cd tests
+npm install               # la première fois
+npm test                  # Edge ou Chrome nécessaire
+```
 
-1. **Ouvrir l'application** : Double-cliquez simplement sur le fichier [index.html](file:///c:/Users/user/Documents/VIP%20KEVAS/index.html) dans votre navigateur (Chrome, Firefox, Safari ou Edge).
-2. **Utiliser les comptes de démonstration** pré-configurés pour tester directement les différents parcours utilisateur :
+`node server.js` se connecte à la base indiquée dans `.env`. Les tests, eux, créent une base PostgreSQL temporaire : ni Supabase ni Brevo ne sont contactés.
 
-### Comptes de test pré-configurés :
-* **Administrateur** (pour valider les KYC et suivre l'activité globale) :
-  - **Identifiant / Téléphone** : `699999999` (ou `admin@vip.cm`)
-  - **Mot de passe** : `adminpass`
-* **Client Approuvé** (prêt à réserver un trajet de Douala à Yaoundé) :
-  - **Identifiant / Téléphone** : `677777777` (ou `ebenezer@example.com`)
-  - **Mot de passe** : `testpass`
-* **Client en attente de vérification** (idéal pour tester l'examen et la validation KYC en admin) :
-  - **Identifiant / Téléphone** : `688888888` (ou `clarisse@example.com`)
-  - **Mot de passe** : `pendingpass`
+## Brancher le paiement en ligne
 
----
+Aujourd'hui une réservation est enregistrée « à régler », puis l'administration clique sur « Marquer réglé ». Avec un agrégateur :
 
-## 🛠️ Stack Technique
+1. Créer `api/payments/initiate.js` : il lit le montant **en base** et démarre la transaction.
+2. Créer `api/payments/webhook.js` : il vérifie la signature de l'agrégateur, le montant et la devise, puis appelle la fonction `vip_mark_paid(réservation, opérateur, référence)` avec la clé `service_role`. Une référence déjà utilisée est refusée.
+3. Dans `js/booking.js`, lancer le paiement à la fin de `confirmBooking`.
 
-* **Structure** : HTML5 sémantique.
-* **Stylisation** : CSS3 Vanilla (Design système responsive, Flexbox/Grid, Animations, Variables natives, Glassmorphism).
-* **Logique et Simulation** : Javascript ES6 (Routage SPA natif, Gestion d'état réactive, chiffrement et stockage base64 dans `localStorage` pour persistance des données après rafraîchissement).
-* **Base de Données Cloud & Backend** : **Supabase** (PostgreSQL managé, API REST temps réel, Row Level Security active).
-  - Projet ID : `ngecktssfnpzcpsjvhhc`
-  - URL Supabase : `https://ngecktssfnpzcpsjvhhc.supabase.co`
-  - Tables synchronisées : `vip_users`, `vip_reservations`, `vip_payments`, `vip_reviews`
-* **Typographie & Iconographie** : Inter / Polices Système standard & FontAwesome.
-
+Le navigateur ne doit jamais déclarer lui-même qu'un paiement a réussi.

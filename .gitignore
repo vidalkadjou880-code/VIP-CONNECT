@@ -13,3 +13,6 @@ node_modules/
 logs/
 scratch_*.txt
 *.log
+
+# Videos publicitaires (non publiees sur le site)
+videos-annonces/

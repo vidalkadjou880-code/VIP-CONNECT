@@ -15,7 +15,7 @@
     <!-- Icones FontAwesome pour un rendu élégant -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- Carte interactive Leaflet (OpenStreetMap - 100% gratuit) -->
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+    <link rel="stylesheet" href="js/vendor/leaflet.css">
     <!-- Configuration PWA & Notifications Smartphone -->
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#c5a880">
@@ -232,102 +232,10 @@
             </div>
 
             <!-- Témoignages Voyageurs -->
-            <div class="testimonials">
+            <div class="testimonials hidden" id="home-reviews">
                 <div class="container">
-                    <div class="testimonials-header-badge">
-                        <i class="fas fa-award"></i> <span>AVIS CLIENTS CERTIFIÉS &bull; 4.9 / 5</span>
-                    </div>
                     <h2 class="section-title" data-i18n="home.testimonials_title">Ce qu'en disent nos membres</h2>
-                    <p class="section-subtitle" data-i18n="home.testimonials_subtitle">La satisfaction de nos voyageurs d'affaires est notre plus grande réussite</p>
-
-                    <div class="testimonials-grid">
-                        <!-- Témoignage 1 -->
-                        <div class="testimonial-card">
-                            <div class="testimonial-card-top">
-                                <div class="stars">
-                                    <i class="fas fa-star"></i>
-                                    <i class="fas fa-star"></i>
-                                    <i class="fas fa-star"></i>
-                                    <i class="fas fa-star"></i>
-                                    <i class="fas fa-star"></i>
-                                    <span class="star-score">5.0</span>
-                                </div>
-                                <span class="testimonial-verified-pill">
-                                    <i class="fas fa-circle-check"></i> Voyageur vérifié
-                                </span>
-                            </div>
-                            <div class="testimonial-quote-mark"><i class="fas fa-quote-right"></i></div>
-                            <p class="testimonial-text">"Un service impeccable. J'ai voyagé de Douala à Yaoundé dans un calme absolu, la Changan est spacieuse et le chauffeur extrêmement courtois. Fini les gares bondées !"</p>
-                            <div class="testimonial-route-tag">
-                                <i class="fas fa-route"></i> Trajet : Douala (Bonamoussadi) → Yaoundé
-                            </div>
-                            <div class="testimonial-author">
-                                <div class="author-img">MN</div>
-                                <div class="author-info">
-                                    <h4>Marc Ngassa</h4>
-                                    <p>Entrepreneur &bull; Douala</p>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Témoignage 2 -->
-                        <div class="testimonial-card testimonial-card-featured">
-                            <div class="testimonial-card-top">
-                                <div class="stars">
-                                    <i class="fas fa-star"></i>
-                                    <i class="fas fa-star"></i>
-                                    <i class="fas fa-star"></i>
-                                    <i class="fas fa-star"></i>
-                                    <i class="fas fa-star"></i>
-                                    <span class="star-score">5.0</span>
-                                </div>
-                                <span class="testimonial-verified-pill">
-                                    <i class="fas fa-circle-check"></i> Voyageuse vérifiée
-                                </span>
-                            </div>
-                            <div class="testimonial-quote-mark"><i class="fas fa-quote-right"></i></div>
-                            <p class="testimonial-text">"La climatisation fonctionne parfaitement et les sièges en cuir sont d'un confort exceptionnel. Nous étions seulement 3 passagers : c'est l'équivalent d'une classe affaires sur route."</p>
-                            <div class="testimonial-route-tag">
-                                <i class="fas fa-route"></i> Trajet : Yaoundé (Etoa-Meki) → Douala
-                            </div>
-                            <div class="testimonial-author">
-                                <div class="author-img">SE</div>
-                                <div class="author-info">
-                                    <h4>Sandra Eboua</h4>
-                                    <p>Consultante Finance &bull; Yaoundé</p>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Témoignage 3 -->
-                        <div class="testimonial-card">
-                            <div class="testimonial-card-top">
-                                <div class="stars">
-                                    <i class="fas fa-star"></i>
-                                    <i class="fas fa-star"></i>
-                                    <i class="fas fa-star"></i>
-                                    <i class="fas fa-star"></i>
-                                    <i class="fas fa-star"></i>
-                                    <span class="star-score">5.0</span>
-                                </div>
-                                <span class="testimonial-verified-pill">
-                                    <i class="fas fa-circle-check"></i> Voyageur vérifié
-                                </span>
-                            </div>
-                            <div class="testimonial-quote-mark"><i class="fas fa-quote-right"></i></div>
-                            <p class="testimonial-text">"La vérification d'identité avant réservation est très rassurante, on sait avec qui on voyage. Le paiement Mobile Money et la réception du billet PDF avec QR code sont instantanés."</p>
-                            <div class="testimonial-route-tag">
-                                <i class="fas fa-route"></i> Trajet Aller-Retour : Douala ⇄ Yaoundé
-                            </div>
-                            <div class="testimonial-author">
-                                <div class="author-img">PK</div>
-                                <div class="author-info">
-                                    <h4>Paul Kotto</h4>
-                                    <p>Directeur de Projet &bull; Douala</p>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+                    <div class="testimonials-grid" id="home-reviews-grid"></div>
                 </div>
             </div>
         </section>
@@ -524,15 +432,14 @@
                         Réinitialisation</h2>
                     <p style="text-align: center; color: var(--text-muted); font-size: 14px; margin-bottom: 30px;"
                         data-i18n="forgot.subtitle">
-                        Entrez votre numéro de téléphone ou email pour recevoir votre code de vérification.</p>
+                        Entrez l'adresse email de votre compte pour recevoir un code de vérification.</p>
 
                     <!-- Étape 1 : Demande du code -->
                     <form id="form-forgot-step1" onsubmit="app.handleForgotRequestOtp(event)" novalidate>
                         <div class="form-group">
-                            <label for="forgot-identifier" data-i18n="forgot.identifier_label">Téléphone ou Email</label>
-                            <input type="text" id="forgot-identifier" class="form-control" required
-                                placeholder="+237 6xx xx xx xx ou nom@exemple.com"
-                                data-i18n-placeholder="forgot.identifier_placeholder">
+                            <label for="forgot-identifier" data-i18n="forgot.identifier_label">Adresse email</label>
+                            <input type="email" id="forgot-identifier" class="form-control" required autocomplete="email"
+                                placeholder="nom@exemple.com">
                         </div>
 
                         <button type="submit" id="btn-forgot-send" class="btn-gold" style="margin-top: 10px;">
@@ -554,12 +461,12 @@
 
                         <div class="form-group">
                             <label for="forgot-new-password">Nouveau mot de passe</label>
-                            <input type="password" id="forgot-new-password" class="form-control" minlength="6" required placeholder="••••••••">
+                            <input type="password" id="forgot-new-password" class="form-control" minlength="8" required placeholder="••••••••">
                         </div>
 
                         <div class="form-group">
                             <label for="forgot-confirm-password">Confirmer le nouveau mot de passe</label>
-                            <input type="password" id="forgot-confirm-password" class="form-control" minlength="6" required placeholder="••••••••">
+                            <input type="password" id="forgot-confirm-password" class="form-control" minlength="8" required placeholder="••••••••">
                         </div>
 
                         <button type="submit" class="btn-gold" style="margin-top: 10px;">
@@ -568,7 +475,7 @@
 
                         <div style="text-align: center; margin-top: 15px;">
                             <button type="button" onclick="app.handleForgotBackToStep1()" style="background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 13px;">
-                                &larr; Modifier le numéro ou l'email
+                                &larr; Modifier l'email
                             </button>
                         </div>
                     </form>
@@ -894,7 +801,7 @@
                             <!-- Choix du trajet -->
                             <div class="form-group">
                                 <label for="book-route" data-i18n="dashboard.book_route">Trajet</label>
-                                <select id="book-route" class="form-control" onchange="app.updateDynamicSchedules()"
+                                <select id="book-route" class="form-control" onchange="app.resetBookingSelection()"
                                     required>
                                     <option value="Douala - Yaoundé">Douala → Yaoundé</option>
                                     <option value="Yaoundé - Douala">Yaoundé → Douala</option>
@@ -905,7 +812,7 @@
                             <div class="form-group">
                                 <label for="book-date" data-i18n="dashboard.book_date">Jour de départ</label>
                                 <input type="date" id="book-date" class="form-control"
-                                    onchange="app.updateDynamicSchedules()" required>
+                                    onchange="app.resetBookingSelection()" required>
                             </div>
 
                             <!-- Choix du jour et heure de retour -->
@@ -948,24 +855,20 @@
 
                             <!-- Informations de Paiement -->
                             <div class="form-group hidden" id="payment-info-container">
-                                <label for="book-momo-number" data-i18n="dashboard.book_momo_number">Numéro Mobile Money
-                                    (Payeur)</label>
+                                <label for="book-phone" data-i18n="dashboard.book_phone">Téléphone du voyageur</label>
                                 <div style="position: relative;">
-                                    <input type="tel" id="book-momo-number" class="form-control"
-                                        placeholder="6xx xx xx xx" required style="padding-left: 45px;"
-                                        data-i18n-placeholder="dashboard.book_momo_placeholder">
+                                    <input type="tel" id="book-phone" class="form-control"
+                                        placeholder="6xx xx xx xx" required style="padding-left: 45px;">
                                     <span
                                         style="position: absolute; left: 15px; top: 15px; color: var(--text-muted); font-size: 14px;"><i
                                             class="fas fa-phone"></i></span>
                                 </div>
                                 <span
                                     style="font-size: 11px; color: var(--text-muted); margin-top: 6px; display: block;"
-                                    data-i18n="dashboard.book_momo_desc">Le
-                                    paiement est traité immédiatement par Orange Money ou MTN MoMo.</span>
+                                    data-i18n="dashboard.book_phone_desc">Votre place est réservée tout de suite. Le règlement se fait auprès de l'agence avant le départ.</span>
 
-                                <button type="submit" id="btn-book-action" class="btn-gold" style="margin-top: 15px;"
-                                    data-i18n="dashboard.book_pay_btn">
-                                    Réserver & Payer (20 000 FCFA)
+                                <button type="submit" id="btn-book-action" class="btn-gold" style="margin-top: 15px;">
+                                    Réserver (20 000 FCFA)
                                 </button>
                             </div>
                         </form>
@@ -1023,7 +926,7 @@
                                 Retrouvez vos cartes d'embarquement et téléchargez votre reçu officiel en PDF à tout moment.
                             </p>
                         </div>
-                        <button class="btn-outline" style="width: auto; padding: 8px 16px; font-size: 13px;" onclick="app.renderUserReservations()">
+                        <button class="btn-outline" style="width: auto; padding: 8px 16px; font-size: 13px;" onclick="app.syncWithSupabase(true)">
                             <i class="fas fa-sync-alt" style="margin-right: 6px;"></i> Actualiser
                         </button>
                     </div>
@@ -1045,12 +948,7 @@
                     <h3 style="margin-bottom: 20px; font-size: 18px; color: var(--text-white);"
                         data-i18n="reviews.card_title">Laissez votre avis</h3>
                     <form id="form-review" onsubmit="app.submitReview(event)" novalidate>
-                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
-                            <div class="form-group">
-                                <label for="review-author" data-i18n="reviews.name_label">Nom / Prénom</label>
-                                <input type="text" id="review-author" class="form-control" placeholder="Votre nom"
-                                    data-i18n-placeholder="reviews.name_placeholder" required>
-                            </div>
+                        <div>
                             <div class="form-group">
                                 <label for="review-role" data-i18n="reviews.role_label">Ville ou Profession
                                     (Optionnel)</label>
@@ -1160,7 +1058,7 @@
                                         <th>Trajet</th>
                                         <th>Passager</th>
                                         <th>Téléphone</th>
-                                        <th>Transaction Pay</th>
+                                        <th>Montant / Réf.</th>
                                         <th>Embarquement (QR)</th>
                                         <th>Statut</th>
                                     </tr>
@@ -1468,10 +1366,10 @@
                         <div class="card-premium" style="margin-bottom: 24px; padding: 22px; max-width: 100%;">
                             <h3 style="font-size: 16px; margin-bottom: 8px; color: var(--text-white);"><i class="fas fa-qrcode" style="color: #9e7d47; margin-right: 8px;"></i> Code de vérification unique lors du scan QR</h3>
                             <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px;">
-                                Lorsqu'un billet est scanné par la caméra d'un téléphone, ce code est exigé pour prouver qu'il s'agit d'un employé VIP Connect avant de pouvoir cliquer sur « Voyagé ». (Code par défaut : <strong>2846</strong>)
+                                Lorsqu'un billet est scanné par la caméra d'un téléphone, ce code est exigé pour prouver qu'il s'agit d'un employé VIP Connect avant de pouvoir cliquer sur « Voyagé ». Changez-le si un employé quitte l'équipe.
                             </p>
                             <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
-                                <input type="text" id="admin-qr-pin-input" class="form-control" style="width: 180px; font-family: monospace; font-size: 20px; font-weight: 800; letter-spacing: 5px; text-align: center;" maxlength="8" value="2846">
+                                <input type="text" id="admin-qr-pin-input" class="form-control" style="width: 180px; font-family: monospace; font-size: 20px; font-weight: 800; letter-spacing: 5px; text-align: center;" inputmode="numeric" maxlength="8">
                                 <button type="button" class="btn-gold" style="width: auto; padding: 11px 22px; font-weight: 800;" onclick="app.saveQrVerificationPin()">
                                     <i class="fas fa-save" style="margin-right: 6px;"></i> Enregistrer le nouveau code
                                 </button>
@@ -1583,19 +1481,22 @@
                             <input type="email" id="driver-setup-email" class="form-control" placeholder="chauffeur@gmail.com" required>
                         </div>
                         <div class="form-group" id="driver-setup-otp-group">
+                            <button type="button" id="btn-driver-code" class="btn-outline" style="width: 100%; margin-bottom: 14px;" onclick="app.requestDriverCode()">
+                                <i class="fas fa-paper-plane" style="margin-right: 8px;"></i> Recevoir un code par email
+                            </button>
                             <label for="driver-setup-otp">Code de vérification à 6 chiffres reçu par email</label>
                             <input type="text" inputmode="numeric" maxlength="6" id="driver-setup-otp" class="form-control" placeholder="Ex: 123456" style="font-family: monospace; font-size: 18px; letter-spacing: 6px; text-align: center; font-weight: 800;">
                         </div>
                         <div class="form-group">
-                            <label for="driver-setup-pass">Nouveau mot de passe (min. 6 caractères)</label>
-                            <input type="password" id="driver-setup-pass" class="form-control" placeholder="••••••••" required minlength="6">
+                            <label for="driver-setup-pass">Nouveau mot de passe (min. 8 caractères)</label>
+                            <input type="password" id="driver-setup-pass" class="form-control" placeholder="••••••••" required minlength="8">
                         </div>
                         <div class="form-group">
                             <label for="driver-setup-pass-confirm">Confirmer le mot de passe</label>
-                            <input type="password" id="driver-setup-pass-confirm" class="form-control" placeholder="••••••••" required minlength="6">
+                            <input type="password" id="driver-setup-pass-confirm" class="form-control" placeholder="••••••••" required minlength="8">
                         </div>
                         <button type="submit" id="btn-driver-activate" class="btn-gold" style="width: 100%; font-weight: 800;">
-                            <i class="fas fa-check-circle" style="margin-right: 8px;"></i> Valider le code & Activer mon compte
+                            <i class="fas fa-check-circle" style="margin-right: 8px;"></i> Activer mon compte
                         </button>
                         <div style="text-align: center; margin-top: 14px;">
                             <a href="#" onclick="app.showSection('login'); return false;" style="font-size: 13px; color: var(--text-muted); text-decoration: none;">← Retour à la connexion</a>
@@ -1609,16 +1510,15 @@
 
     <!-- OVERLAYS ET FENÊTRES MODALES -->
 
-    <!-- 1. MODALE DE PAIEMENT MOBILE MONEY -->
+    <!-- 1. RÉCAPITULATIF AVANT RÉSERVATION (le paiement en ligne viendra ici) -->
     <div id="modal-payment" class="payment-modal hidden">
         <div class="payment-container">
             <button class="payment-close" onclick="app.closePaymentModal()">&times;</button>
             <h3 style="font-family: var(--font-heading); font-size: 24px; text-align: center; margin-bottom: 10px; color: var(--text-white);"
                 data-i18n="payment_modal.title">
-                Paiement Sécurisé</h3>
+                Confirmer la réservation</h3>
             <p style="text-align: center; font-size: 13px; color: var(--text-muted); margin-bottom: 24px;"
-                data-i18n="payment_modal.subtitle">Sélectionnez
-                votre opérateur camerounais et procédez au paiement.</p>
+                data-i18n="payment_modal.subtitle">Vérifiez votre voyage. Le règlement se fait auprès de l'agence avant le départ.</p>
 
             <div class="payment-summary">
                 <div class="summary-row">
@@ -1627,7 +1527,11 @@
                 </div>
                 <div class="summary-row">
                     <span data-i18n="payment_modal.summary_datetime">Date & Heure</span>
-                    <span id="summary-datetime">Mercredi 15 Mai, 10:00</span>
+                    <span id="summary-datetime"></span>
+                </div>
+                <div class="summary-row">
+                    <span data-i18n="payment_modal.summary_seat">Place</span>
+                    <span id="summary-seat"></span>
                 </div>
                 <div class="summary-row">
                     <span data-i18n="payment_modal.summary_amount">Montant</span>
@@ -1635,51 +1539,8 @@
                 </div>
             </div>
 
-            <!-- Choix de l'opérateur MoMo -->
-            <div class="provider-select">
-                <div class="provider-card selected" onclick="app.selectPaymentProvider('Orange Money', this)">
-                    <img src="https://upload.wikimedia.org/wikipedia/commons/c/c8/Orange_logo.svg" alt="Orange Money"
-                        class="provider-img" style="border-radius: 6px;">
-                    <div class="provider-name">Orange Money</div>
-                </div>
-                <div class="provider-card" onclick="app.selectPaymentProvider('MTN MoMo', this)">
-                    <img src="https://upload.wikimedia.org/wikipedia/commons/9/93/New-mtn-logo.jpg" alt="MTN MoMo"
-                        class="provider-img" style="border-radius: 6px; width: 40px; height: 40px; object-fit: cover;">
-                    <div class="provider-name">MTN MoMo</div>
-                </div>
-            </div>
-
-            <!-- Bouton initier transaction -->
-            <button id="btn-trigger-payment" class="btn-gold" onclick="app.initiateMomoPayment()"
-                data-i18n="payment_modal.trigger_payment_btn">
-                Lancer la facturation (20 000 FCFA)
-            </button>
-
-            <!-- SIMULATEUR DE TÉLÉPHONE POUR PAIEMENT DÉCENTRALISÉ (USSD MOCK) -->
-            <div id="momo-ussd-simulator" class="hidden">
-                <div class="momo-simulator">
-                    <div style="font-size: 10px; color: var(--text-muted); text-transform: uppercase; margin-bottom: 10px; letter-spacing: 1px;"
-                        data-i18n="payment_modal.momo_ussd_simulator">
-                        Simulateur d'autorisation Mobile Money</div>
-
-                    <div class="simulator-screen">
-                        <div class="simulator-prompt" id="simulator-prompt-text" data-i18n="payment_modal.ussd_prompt">
-                            Entrez votre code PIN pour valider le paiement de 20 000 FCFA à VIP Connect TRANSPORT.
-                        </div>
-                        <input type="password" id="sim-pin-input" class="simulator-input" maxlength="4"
-                            placeholder="••••">
-                        <div id="sim-error-message" style="color: var(--error); font-size: 11px;" class="hidden"></div>
-                    </div>
-
-                    <div class="simulator-buttons">
-                        <button class="sim-btn" onclick="app.cancelMomoSimulator()" style="flex: 1;"
-                            data-i18n="payment_modal.cancel_btn">Annuler</button>
-                        <button class="sim-btn sim-btn-confirm" onclick="app.confirmMomoSimulator()" style="flex: 1.5;"
-                            data-i18n="payment_modal.confirm_btn">Confirmer PIN</button>
-                    </div>
-                </div>
-            </div>
-
+            <button id="btn-confirm-booking" class="btn-gold" onclick="app.confirmBooking()"
+                data-i18n="payment_modal.confirm_btn">Confirmer ma réservation</button>
         </div>
     </div>
 
@@ -1885,8 +1746,8 @@
                             </span>
                         </td>
                         <td align="right" style="vertical-align: top; text-align: right;">
-                            <span style="display: inline-block; background: #e6f4ea; color: #137333; border: 1px solid #34a853; padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 800; text-transform: uppercase; margin-bottom: 6px;">
-                                ✓ PAIEMENT VALIDÉ & CONFIRMÉ
+                            <span id="ticket-badge" style="display: inline-block; background: #fef3c7; color: #b45309; border: 1px solid #b45309; padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 800; text-transform: uppercase; margin-bottom: 6px;">
+                                PLACE RÉSERVÉE, À RÉGLER
                             </span>
                             <div style="font-size: 11px; color: #718096;">Réf. Réservation</div>
                             <strong id="ticket-res-id" style="font-size: 18px; font-family: monospace; color: #111118; font-weight: 800;">RES-00000</strong>
@@ -1972,17 +1833,17 @@
                 <!-- Section 3 : Justificatif et Informations de Paiement -->
                 <div style="background: #faf8f5; border: 1px solid #d4bd9a; border-radius: 10px; padding: 14px 16px; margin-bottom: 16px;">
                     <div style="font-size: 10px; font-weight: 800; text-transform: uppercase; color: #9e7d47; letter-spacing: 1.5px; margin-bottom: 10px;">
-                        2. Données Financières & Transaction de Paiement
+                        2. Règlement
                     </div>
                     <table width="100%" cellspacing="0" cellpadding="0">
                         <tr>
                             <td width="38%" style="vertical-align: top; padding-right: 8px;">
-                                <span style="display: block; font-size: 10px; color: #718096; text-transform: uppercase; font-weight: 600;">Montant Réglé</span>
+                                <span id="ticket-amount-title" style="display: block; font-size: 10px; color: #718096; text-transform: uppercase; font-weight: 600;">Montant à régler</span>
                                 <strong id="ticket-amount" style="font-size: 19px; color: #9e7d47; font-weight: 800;">20 000 FCFA</strong>
                             </td>
                             <td width="34%" style="vertical-align: top; padding-right: 8px;">
-                                <span style="display: block; font-size: 10px; color: #718096; text-transform: uppercase; font-weight: 600;">ID Transaction</span>
-                                <strong id="ticket-tx-id" style="font-size: 13px; font-family: monospace; color: #111118;">OM-000000</strong>
+                                <span style="display: block; font-size: 10px; color: #718096; text-transform: uppercase; font-weight: 600;">Référence du règlement</span>
+                                <strong id="ticket-tx-id" style="font-size: 13px; font-family: monospace; color: #111118;">-</strong>
                             </td>
                             <td width="28%" style="vertical-align: top;">
                                 <span style="display: block; font-size: 10px; color: #718096; text-transform: uppercase; font-weight: 600;">Date & Heure</span>
@@ -1991,7 +1852,7 @@
                         </tr>
                     </table>
                     <div style="margin-top: 8px; font-size: 11px; color: #4a5568;">
-                        <span style="color: #718096;">Mode de règlement :</span> <strong id="ticket-payment-provider" style="color: #111118;">Orange Money</strong> &bull; <span style="color: #137333; font-weight: 700;">Statut : Encaissé & Validé</span>
+                        <span style="color: #718096;">Mode de règlement :</span> <strong id="ticket-payment-provider" style="color: #111118;">-</strong> &bull; <span id="ticket-payment-status" style="font-weight: 700;"></span>
                     </div>
                 </div>
 
@@ -2000,7 +1861,7 @@
                     <tr>
                         <td style="vertical-align: middle; padding-right: 16px;">
                             <div style="font-size: 12px; font-weight: 800; color: #111118; margin-bottom: 4px;">
-                                ★ Billet Officiel VIP Connect (Document Valide)
+                                ★ Billet VIP Connect (valable une fois réglé)
                             </div>
                             <p style="font-size: 10.5px; color: #4a5568; margin: 0; line-height: 1.45;">
                                 Présentez ce billet (numérique ou imprimé) à l'agence d'embarquement <strong>15 minutes avant le départ</strong>, muni de votre pièce d'identité valide.<br>
@@ -2023,7 +1884,7 @@
             <div id="ticket-email-status-bar" style="background: #f0fdf4; border-top: 1px solid #bbf7d0; padding: 10px 18px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; flex-shrink: 0;">
                 <div style="display: flex; align-items: center; gap: 6px;">
                     <i class="fas fa-envelope-circle-check" style="color: #16a34a; font-size: 15px;"></i>
-                    <span style="font-size: 12px; color: #166534;">Envoyé par email à : <strong id="ticket-email-target" style="color: #15803d;">--</strong></span>
+                    <span style="font-size: 12px; color: #166534;"><span id="ticket-email-status">Email du passager :</span> <strong id="ticket-email-target" style="color: #15803d;">--</strong></span>
                 </div>
                 <button class="btn-outline" style="width: auto; min-height: 32px !important; padding: 4px 10px !important; font-size: 11px !important; border-color: #86efac !important; color: #15803d !important;" onclick="app.resendTicketEmail()">
                     <i class="fas fa-paper-plane" style="margin-right: 4px;"></i> <span data-i18n="ticket.resend_email">Renvoyer par Email</span>
@@ -2113,18 +1974,26 @@
 
     <!-- Script logique -->
     <!-- Librairie Leaflet JS (Carte interactive & Suivi GPS) -->
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-    <!-- Supabase Client JS SDK & Configuration -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="supabase-client.js?v=20261120e"></script>
-    <!-- Librairie html2pdf locale pour génération instantanée et hors-ligne du ticket PDF -->
-    <script src="html2pdf.bundle.min.js"></script>
-    <script>
-        if (typeof html2pdf === 'undefined') {
-            document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"><\\/script>');
-        }
-    </script>
-    <script src="app.js?v=20261120f"></script>
+    <script src="js/vendor/leaflet.js"></script>
+    <script src="js/vendor/supabase-2.120.1.js"></script>
+    <script src="supabase-client.js"></script>
+    <script src="js/vendor/qrcode-generator.js"></script>
+    <!-- Application : core.js d'abord, main.js en dernier -->
+    <script src="js/core.js"></script>
+    <script src="js/i18n.js"></script>
+    <script src="js/dialogs.js"></script>
+    <script src="js/navigation.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/kyc.js"></script>
+    <script src="js/booking.js"></script>
+    <script src="js/ticket.js"></script>
+    <script src="js/admin.js"></script>
+    <script src="js/driver.js"></script>
+    <script src="js/sos.js"></script>
+    <script src="js/maps.js"></script>
+    <script src="js/notifications.js"></script>
+    <script src="js/reviews.js"></script>
+    <script src="js/main.js"></script>
 </body>
 
 </html>
