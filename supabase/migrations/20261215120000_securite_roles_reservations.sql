@@ -87,14 +87,21 @@ LANGUAGE sql IMMUTABLE SET search_path = '' AS $$
     SELECT regexp_replace(regexp_replace(coalesce(p, ''), '[^0-9]', '', 'g'), '^237', '')
 $$;
 
+-- Identité utilisée partout : vide si la session n'a pas été ouverte avec un code reçu par email.
+-- Un mot de passe volé ne suffit donc pas, même en appelant Supabase directement.
+CREATE OR REPLACE FUNCTION public.vip_uid() RETURNS UUID
+LANGUAGE sql STABLE SET search_path = '' AS $$
+    SELECT auth.uid() WHERE coalesce(auth.jwt()->'amr', '[]'::jsonb) @> '[{"method":"otp"}]'::jsonb
+$$;
+
 CREATE OR REPLACE FUNCTION public.vip_is_admin() RETURNS BOOLEAN
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
-    SELECT EXISTS (SELECT 1 FROM public.vip_users WHERE auth_id = auth.uid() AND is_admin)
+    SELECT EXISTS (SELECT 1 FROM public.vip_users WHERE auth_id = public.vip_uid() AND is_admin)
 $$;
 
 CREATE OR REPLACE FUNCTION public.vip_driver_id() RETURNS TEXT
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
-    SELECT id FROM public.vip_drivers WHERE auth_id = auth.uid() AND status <> 'suspendu'
+    SELECT id FROM public.vip_drivers WHERE auth_id = public.vip_uid() AND status <> 'suspendu'
 $$;
 
 CREATE OR REPLACE FUNCTION public.vip_today() RETURNS TEXT
@@ -115,7 +122,7 @@ CREATE OR REPLACE FUNCTION public.vip_my_context(
 ) RETURNS JSONB
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
 DECLARE
-    v_uid UUID := auth.uid();
+    v_uid UUID := public.vip_uid();
     v_email TEXT;
     v_meta JSONB;
     v_user public.vip_users;
@@ -173,7 +180,7 @@ END $$;
 
 CREATE OR REPLACE FUNCTION public.vip_driver_activated() RETURNS VOID
 LANGUAGE sql SECURITY DEFINER SET search_path = '' AS $$
-    UPDATE public.vip_drivers SET password_set = TRUE, updated_at = now() WHERE auth_id = auth.uid()
+    UPDATE public.vip_drivers SET password_set = TRUE, updated_at = now() WHERE auth_id = public.vip_uid()
 $$;
 
 -- ---------------------------------------------------------------------
@@ -185,10 +192,10 @@ CREATE OR REPLACE FUNCTION public.vip_submit_kyc(
 ) RETURNS JSONB
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
 DECLARE
-    v_prefix TEXT := auth.uid()::text || '/';
+    v_prefix TEXT := public.vip_uid()::text || '/';
     v_user public.vip_users;
 BEGIN
-    SELECT * INTO v_user FROM public.vip_users WHERE auth_id = auth.uid() FOR UPDATE;
+    SELECT * INTO v_user FROM public.vip_users WHERE auth_id = public.vip_uid() FOR UPDATE;
     IF NOT FOUND THEN RETURN jsonb_build_object('error', 'not_authenticated'); END IF;
     IF v_user.kyc->>'status' = 'approved' THEN RETURN jsonb_build_object('error', 'already_approved'); END IF;
     IF coalesce(p_doc_type, '') NOT IN ('cni', 'passport') OR coalesce(trim(p_doc_number), '') = '' OR coalesce(p_dob, '') = ''
@@ -203,7 +210,7 @@ BEGIN
         'docType', p_doc_type, 'docNumber', left(trim(p_doc_number), 60), 'dob', left(p_dob, 20),
         'documents', jsonb_build_object('recto', p_recto, 'verso', p_verso, 'selfie', p_selfie),
         'submittedAt', now(), 'comments', '')
-        WHERE auth_id = auth.uid() RETURNING * INTO v_user;
+        WHERE auth_id = public.vip_uid() RETURNING * INTO v_user;
     RETURN jsonb_build_object('user', to_jsonb(v_user));
 END $$;
 
@@ -255,7 +262,7 @@ DECLARE
     v_done BOOLEAN := FALSE;
 BEGIN
     -- Le verrou évite de contourner la limite par des demandes simultanées
-    SELECT * INTO v_user FROM public.vip_users WHERE auth_id = auth.uid() FOR UPDATE;
+    SELECT * INTO v_user FROM public.vip_users WHERE auth_id = public.vip_uid() FOR UPDATE;
     IF NOT FOUND THEN RETURN jsonb_build_object('error', 'not_authenticated'); END IF;
     IF coalesce(v_user.kyc->>'status', '') <> 'approved' THEN RETURN jsonb_build_object('error', 'kyc_required'); END IF;
     IF public.vip_norm_phone(p_phone) !~ '^6[0-9]{8}$' THEN RETURN jsonb_build_object('error', 'invalid_phone'); END IF;
@@ -268,7 +275,7 @@ BEGIN
         END IF;
     END IF;
     IF (SELECT count(*) FROM public.vip_reservations
-        WHERE user_id = auth.uid() AND parent_id IS NULL AND payment_status = 'a_payer' AND date >= public.vip_today()) >= 3 THEN
+        WHERE user_id = public.vip_uid() AND parent_id IS NULL AND payment_status = 'a_payer' AND date >= public.vip_today()) >= 3 THEN
         RETURN jsonb_build_object('error', 'too_many_unpaid');
     END IF;
 
@@ -277,7 +284,7 @@ BEGIN
                 user_id, trip_type, return_date, return_time, seat_locked)
             VALUES (v_id, p_date, p_time, p_route, public.vip_norm_phone(p_phone), v_user.firstname || ' ' || v_user.lastname,
                 CASE WHEN v_round THEN 35000 ELSE 20000 END, 1, p_seat,
-                auth.uid(), CASE WHEN v_round THEN 'roundtrip' ELSE 'oneway' END, p_return_date, p_return_time, TRUE);
+                public.vip_uid(), CASE WHEN v_round THEN 'roundtrip' ELSE 'oneway' END, p_return_date, p_return_time, TRUE);
     EXCEPTION WHEN unique_violation THEN
         RETURN jsonb_build_object('error', 'seat_taken');
     END;
@@ -289,7 +296,7 @@ BEGIN
                 INSERT INTO public.vip_reservations (id, date, time, route, phone, passenger_name, amount, vehicle_id, seat_id,
                         user_id, trip_type, parent_id, seat_locked)
                     VALUES (v_id || '-R', p_return_date, p_return_time, v_back, public.vip_norm_phone(p_phone),
-                        v_user.firstname || ' ' || v_user.lastname, 0, 1, v_seat, auth.uid(), 'return', v_id, TRUE);
+                        v_user.firstname || ' ' || v_user.lastname, 0, 1, v_seat, public.vip_uid(), 'return', v_id, TRUE);
                 v_done := TRUE;
             EXCEPTION WHEN unique_violation THEN NULL;
             END;
@@ -312,7 +319,7 @@ DECLARE v_res public.vip_reservations;
 BEGIN
     SELECT * INTO v_res FROM public.vip_reservations
         WHERE id = (SELECT coalesce(parent_id, id) FROM public.vip_reservations WHERE id = p_res_id) FOR UPDATE;
-    IF NOT FOUND OR NOT (public.vip_is_admin() OR coalesce(v_res.user_id = auth.uid(), FALSE)) THEN
+    IF NOT FOUND OR NOT (public.vip_is_admin() OR coalesce(v_res.user_id = public.vip_uid(), FALSE)) THEN
         RETURN jsonb_build_object('error', 'not_found');
     END IF;
     IF v_res.payment_status = 'annule' THEN RETURN jsonb_build_object('ok', TRUE); END IF;
@@ -405,18 +412,18 @@ CREATE OR REPLACE FUNCTION public.vip_add_review(p_stars INTEGER, p_text TEXT, p
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
 DECLARE v_user public.vip_users;
 BEGIN
-    SELECT * INTO v_user FROM public.vip_users WHERE auth_id = auth.uid() FOR UPDATE;
+    SELECT * INTO v_user FROM public.vip_users WHERE auth_id = public.vip_uid() FOR UPDATE;
     IF NOT FOUND THEN RETURN jsonb_build_object('error', 'not_authenticated'); END IF;
     IF coalesce(p_stars, 0) NOT BETWEEN 1 AND 5 OR length(trim(coalesce(p_text, ''))) NOT BETWEEN 3 AND 1000 THEN
         RETURN jsonb_build_object('error', 'invalid_review');
     END IF;
-    IF EXISTS (SELECT 1 FROM public.vip_reviews WHERE user_id = auth.uid() AND created_at > now() - interval '1 day') THEN
+    IF EXISTS (SELECT 1 FROM public.vip_reviews WHERE user_id = public.vip_uid() AND created_at > now() - interval '1 day') THEN
         RETURN jsonb_build_object('error', 'one_per_day');
     END IF;
     INSERT INTO public.vip_reviews (id, author, role, stars, text, date, user_id, verified)
         VALUES (floor(extract(epoch FROM clock_timestamp()) * 1000)::bigint, v_user.firstname || ' ' || v_user.lastname,
-            left(coalesce(nullif(trim(p_role), ''), 'Passager VIP'), 60), p_stars, trim(p_text), public.vip_today(), auth.uid(),
-            EXISTS (SELECT 1 FROM public.vip_reservations WHERE user_id = auth.uid() AND boarded));
+            left(coalesce(nullif(trim(p_role), ''), 'Passager VIP'), 60), p_stars, trim(p_text), public.vip_today(), public.vip_uid(),
+            EXISTS (SELECT 1 FROM public.vip_reservations WHERE user_id = public.vip_uid() AND boarded));
     RETURN jsonb_build_object('ok', TRUE);
 END $$;
 
@@ -483,20 +490,20 @@ GRANT EXECUTE ON FUNCTION
     public.vip_taken_seats(), public.vip_create_booking(TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT),
     public.vip_cancel_booking(TEXT), public.vip_mark_paid(TEXT, TEXT, TEXT), public.vip_add_review(INTEGER, TEXT, TEXT)
     TO authenticated;
-GRANT EXECUTE ON FUNCTION public.vip_staff_ticket(TEXT, TEXT, BOOLEAN) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.vip_staff_ticket(TEXT, TEXT, BOOLEAN), public.vip_uid() TO anon, authenticated;
 
 GRANT SELECT ON public.vip_users, public.vip_reservations, public.vip_payments TO authenticated;
 CREATE POLICY lecture ON public.vip_users FOR SELECT TO authenticated
-    USING (auth_id = (SELECT auth.uid()) OR (SELECT public.vip_is_admin()));
+    USING (auth_id = (SELECT public.vip_uid()) OR (SELECT public.vip_is_admin()));
 CREATE POLICY lecture ON public.vip_reservations FOR SELECT TO authenticated
-    USING (user_id = (SELECT auth.uid()) OR (SELECT public.vip_is_admin())
+    USING (user_id = (SELECT public.vip_uid()) OR (SELECT public.vip_is_admin())
         OR ((SELECT public.vip_driver_id()) IS NOT NULL AND payment_status <> 'annule'
             AND date >= (SELECT public.vip_today())));
 CREATE POLICY lecture ON public.vip_payments FOR SELECT TO authenticated
-    USING (user_id = (SELECT auth.uid()) OR (SELECT public.vip_is_admin()));
+    USING (user_id = (SELECT public.vip_uid()) OR (SELECT public.vip_is_admin()));
 
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.vip_drivers TO authenticated;
-CREATE POLICY lecture ON public.vip_drivers FOR SELECT TO authenticated USING (auth_id = (SELECT auth.uid()));
+CREATE POLICY lecture ON public.vip_drivers FOR SELECT TO authenticated USING (auth_id = (SELECT public.vip_uid()));
 CREATE POLICY admin ON public.vip_drivers FOR ALL TO authenticated
     USING ((SELECT public.vip_is_admin())) WITH CHECK ((SELECT public.vip_is_admin()));
 
@@ -515,8 +522,8 @@ CREATE POLICY modification ON public.vip_vehicle_locations FOR UPDATE TO authent
 
 GRANT SELECT, INSERT, UPDATE ON public.vip_sos_alerts TO authenticated;
 CREATE POLICY lecture ON public.vip_sos_alerts FOR SELECT TO authenticated
-    USING (user_id = (SELECT auth.uid()) OR (SELECT public.vip_is_admin()));
-CREATE POLICY ajout ON public.vip_sos_alerts FOR INSERT TO authenticated WITH CHECK (user_id = (SELECT auth.uid()));
+    USING (user_id = (SELECT public.vip_uid()) OR (SELECT public.vip_is_admin()));
+CREATE POLICY ajout ON public.vip_sos_alerts FOR INSERT TO authenticated WITH CHECK (user_id = (SELECT public.vip_uid()));
 CREATE POLICY traitement ON public.vip_sos_alerts FOR UPDATE TO authenticated
     USING ((SELECT public.vip_is_admin())) WITH CHECK ((SELECT public.vip_is_admin()));
 
@@ -546,16 +553,16 @@ BEGIN
 END $$;
 
 CREATE POLICY vip_kyc_lecture ON storage.objects FOR SELECT TO authenticated
-    USING (bucket_id = 'kyc-documents' AND ((storage.foldername(name))[1] = auth.uid()::text OR public.vip_is_admin()));
+    USING (bucket_id = 'kyc-documents' AND ((storage.foldername(name))[1] = public.vip_uid()::text OR public.vip_is_admin()));
 CREATE POLICY vip_kyc_ajout ON storage.objects FOR INSERT TO authenticated
-    WITH CHECK (bucket_id = 'kyc-documents' AND (storage.foldername(name))[1] = auth.uid()::text);
+    WITH CHECK (bucket_id = 'kyc-documents' AND (storage.foldername(name))[1] = public.vip_uid()::text);
 
 CREATE POLICY vip_kyc_verrou_anon ON storage.objects AS RESTRICTIVE FOR ALL TO anon
     USING (bucket_id <> 'kyc-documents') WITH CHECK (bucket_id <> 'kyc-documents');
 CREATE POLICY vip_kyc_verrou_lecture ON storage.objects AS RESTRICTIVE FOR SELECT TO authenticated
-    USING (bucket_id <> 'kyc-documents' OR (storage.foldername(name))[1] = auth.uid()::text OR public.vip_is_admin());
+    USING (bucket_id <> 'kyc-documents' OR (storage.foldername(name))[1] = public.vip_uid()::text OR public.vip_is_admin());
 CREATE POLICY vip_kyc_verrou_ajout ON storage.objects AS RESTRICTIVE FOR INSERT TO authenticated
-    WITH CHECK (bucket_id <> 'kyc-documents' OR (storage.foldername(name))[1] = auth.uid()::text);
+    WITH CHECK (bucket_id <> 'kyc-documents' OR (storage.foldername(name))[1] = public.vip_uid()::text);
 CREATE POLICY vip_kyc_verrou_modif ON storage.objects AS RESTRICTIVE FOR UPDATE TO authenticated
     USING (bucket_id <> 'kyc-documents' OR public.vip_is_admin())
     WITH CHECK (bucket_id <> 'kyc-documents' OR public.vip_is_admin());

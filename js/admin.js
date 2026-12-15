@@ -39,6 +39,7 @@ Object.assign(app, {
 
     showAdminTab: async function(tabId, tabButton) {
         this.state.activeAdminTab = tabId;
+        localStorage.setItem('vip_last_admin_tab', tabId);
 
         // Mettre à jour l'état actif dans la barre latérale
         const items = document.querySelectorAll('.admin-nav-item');

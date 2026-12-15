@@ -6,10 +6,7 @@ const start = require('./_environnement');
 let env, adminToken, aliceToken, resId;
 before(async () => {
   env = await start();
-  const { ADMIN, ALICE, post } = env;
-  adminToken = (await post('auth/login', ADMIN)).access_token;
-  assert.ok(adminToken);
-  aliceToken = (await post('auth/login', ALICE)).access_token;
+  [adminToken, aliceToken] = [env.ADMIN, env.ALICE].map(u => env.base.session(u).access_token);
 });
 after(() => env.stop());
 
@@ -27,12 +24,14 @@ test('les fichiers sensibles ne sont pas servis', async () => {
   assert.match(home.headers.get('content-security-policy'), /frame-ancestors 'none'/);
 });
 
-test('connexion par téléphone, sans révéler si le numéro existe', async () => {
-  assert.ok(aliceToken);
-  const wrong = await env.post('auth/login', { phone: env.ALICE.phone, password: 'faux' });
-  const unknown = await env.post('auth/login', { phone: '600000000', password: 'faux' });
-  assert.deepEqual([wrong.status, wrong.error], [401, 'invalid_credentials']);
-  assert.deepEqual([unknown.status, unknown.error], [401, 'invalid_credentials']);
+test('connexion : mot de passe vérifié, aucune session remise, numéro inconnu non révélé', async () => {
+  const { ALICE, post } = env;
+  for (const identifier of [ALICE.phone, '+237 ' + ALICE.phone, ALICE.email])
+    assert.deepEqual(await post('auth/login', { identifier, password: ALICE.password }), { status: 200, success: true, email: ALICE.email });
+  for (const identifier of [ALICE.phone, '600000000', 'inconnu@x.cm']) {
+    const r = await post('auth/login', { identifier, password: 'faux' });
+    assert.deepEqual([r.status, r.error], [401, 'invalid_credentials']);
+  }
 });
 
 test('chaque fonction refuse les visiteurs et les rôles insuffisants', async () => {

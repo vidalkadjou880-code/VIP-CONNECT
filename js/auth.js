@@ -43,29 +43,20 @@ Object.assign(app, {
             this.showModalAlert("Veuillez renseigner votre identifiant (téléphone ou email) et votre mot de passe.", "Champs Requis", "warning");
             return;
         }
-        await this.withAuth(async () => {
-            const db = window.vipSupabase;
-            let result;
-            if (identifier.includes('@')) {
-                result = await db.signIn(this.normalizeEmail(identifier), password);
-            } else {
-                result = await this.api('auth/login', { phone: identifier, password });
-                if (result.success) result = await db.setSession({ access_token: result.access_token, refresh_token: result.refresh_token });
-            }
-            if (!result.success) {
-                const invalid = /invalid.*credentials/i.test(result.error || '');
-                this.showModalAlert(
-                    invalid
-                        ? "Identifiant ou mot de passe incorrect.\n\nSi votre compte date d'avant la mise à jour de sécurité, cliquez sur « Mot de passe oublié » pour choisir un nouveau mot de passe."
-                        : `Connexion impossible : ${result.error}`,
-                    "Échec de Connexion", "error");
-                return;
-            }
-            if (await this.openSession()) {
-                document.getElementById('form-login').reset();
-                this.welcome();
-            }
-        });
+        const btn = document.querySelector('#form-login button[type=submit]');
+        btn.disabled = true;
+        const result = await this.api('auth/login', { identifier, password });
+        if (!result.success) {
+            this.showModalAlert(
+                result.error === 'invalid_credentials'
+                    ? "Identifiant ou mot de passe incorrect.\n\nSi votre compte date d'avant la mise à jour de sécurité, cliquez sur « Mot de passe oublié » pour choisir un nouveau mot de passe."
+                    : `Connexion impossible : ${result.error}`,
+                "Échec de Connexion", "error");
+        } else {
+            // Code par email obligatoire pour tous : clients, chauffeurs et administration
+            await this.startCodeVerification({ email: result.email });
+        }
+        btn.disabled = false;
     },
 
     welcome: function() {
@@ -102,7 +93,7 @@ Object.assign(app, {
         await this.startCodeVerification({ email, password, profile: { firstname, lastname, phone } });
     },
 
-    // Le mot de passe reste en mémoire et n'est enregistré qu'une fois l'email vérifié
+    // Un nouveau mot de passe reste en mémoire et n'est enregistré qu'une fois l'email vérifié
     startCodeVerification: async function(pending) {
         const result = await window.vipSupabase.sendCode(pending.email, pending.profile);
         if (!result.success) {
@@ -161,6 +152,7 @@ Object.assign(app, {
             if (this.state.otpTimerInterval) clearInterval(this.state.otpTimerInterval);
             this._pendingCode = null;
             document.getElementById('form-register').reset();
+            document.getElementById('form-login').reset();
             this.welcome();
         });
         btn.disabled = false;
@@ -174,7 +166,8 @@ Object.assign(app, {
             this.showModalAlert("Le code est incorrect ou a expiré. Vérifiez le dernier email reçu ou demandez un nouveau code.", "Code Invalide", "error");
             return false;
         }
-        const saved = await db.setPassword(password);
+        // Simple connexion : le mot de passe a déjà été vérifié
+        const saved = password ? await db.setPassword(password) : { success: true };
         const opened = await this.openSession(profile);
         if (!saved.success) {
             await this.showModalAlert(`Votre email est vérifié, mais le mot de passe a été refusé : ${saved.error}\n\nUtilisez « Mot de passe oublié » pour en choisir un autre.`, "Mot de Passe Non Enregistré", "warning");

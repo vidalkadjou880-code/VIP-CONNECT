@@ -45,16 +45,6 @@ const vipSupabase = {
         return data ? data.session : null;
     },
 
-    signIn: async function (email, password) {
-        const { error } = await this.client.auth.signInWithPassword({ email, password });
-        return { success: !error, error: error ? error.message : null };
-    },
-
-    setSession: async function (tokens) {
-        const { error } = await this.client.auth.setSession(tokens);
-        return { success: !error, error: error ? error.message : null };
-    },
-
     signOut: async function () {
         if (this.client) await this.client.auth.signOut({ scope: 'local' });
     },

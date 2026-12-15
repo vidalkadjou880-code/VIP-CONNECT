@@ -23,6 +23,22 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="VIP Connect">
     <link rel="apple-touch-icon" href="images/vip_connect_logo.png">
+    <!-- Anti-flash instantané au chargement (évite d'afficher l'accueil avant la vraie page) -->
+    <style>
+        html.vip-preloading main { visibility: hidden; }
+    </style>
+    <script>
+        (function() {
+            try {
+                var p = new URLSearchParams(window.location.search);
+                if (p.get('driver_invite') || localStorage.getItem('sb-ngecktssfnpzcpsjvhhc-auth-token')) {
+                    document.documentElement.classList.add('vip-preloading');
+                    // Jamais d'écran vide si le réseau est trop lent
+                    setTimeout(function() { document.documentElement.classList.remove('vip-preloading'); }, 5000);
+                }
+            } catch (e) {}
+        })();
+    </script>
 </head>
 
 <body>

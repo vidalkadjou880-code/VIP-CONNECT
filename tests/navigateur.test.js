@@ -63,6 +63,10 @@ async function login(page, id, password) {
   await page.fill('#login-identifier', id);
   await page.fill('#login-password', password);
   await page.click('#form-login button[type=submit]');
+  await dialog(page, 'code de sécurité');
+  await ok(page);
+  await page.locator('.otp-digit').first().focus();
+  await page.keyboard.type('123456');
   await dialog(page, 'Bienvenue');
   await ok(page);
   if (await page.isVisible('#notif-opt-deny')) await page.click('#notif-opt-deny');
@@ -148,7 +152,8 @@ test('la console valide l\'identité ; le code malveillant d\'un client reste du
 test('réservation aller-retour : place bloquée, billet « à régler », vrai QR code, emails', async () => {
   env.mails.length = 0;
   await client.reload();
-  await visible(client, '#sec-dashboard');
+  await visible(client, '.kyc-approved-card');
+  await client.evaluate(() => app.showSection('dashboard'));
   await client.waitForSelector('#kyc-banner', { state: 'hidden' });
   await client.fill('#book-date', dayIn(3));
   await client.evaluate(() => { document.querySelector('input[name="trip-type"][value="roundtrip"]').checked = true; app.handleTripTypeChange(); });
@@ -341,6 +346,23 @@ test('avis, langue, déconnexion et mot de passe oublié', async () => {
   await ok(client);
   await visible(client, '#sec-dashboard');
   assert.equal(env.base.passwords.get('marie@test.cm'), 'NouveauPasse2');
+});
+
+test('la page survit à une actualisation ; déconnexion après 24 h sans activité', async () => {
+  const page = await open();
+  await login(page, env.ADMIN.email, env.ADMIN.password);
+  await page.evaluate(() => app.showAdminTab('drivers'));
+  await page.reload();
+  await visible(page, '#admin-tab-drivers');
+  await page.evaluate(() => app.showSection('reviews'));
+  await page.reload();
+  await visible(page, '#sec-reviews');
+  await page.evaluate(() => localStorage.setItem('vip_last_activity', String(Date.now() - 25 * 36e5)));
+  await page.reload();
+  await dialog(page, '24 heures');
+  await visible(page, '#sec-login');
+  assert.equal(await page.evaluate(() => app.state.currentUser), null);
+  await page.context().close();
 });
 
 test('affichage sur téléphone sans débordement', async () => {

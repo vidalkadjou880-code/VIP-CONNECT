@@ -34,12 +34,13 @@ const app = {
         this.initOtpInputs();
         this.initDialogKeyListeners();
         this.initServiceWorkerAndNotifications();
-        this.showSection('home-login');
+        this.watchInactivity();
 
-        await this.restoreSession();
+        // Lien d'activation chauffeur : page du mot de passe, sans passer par l'accueil ni une autre session
+        if (!this.checkDriverInviteUrl()) await this.restoreSession();
+        document.documentElement.classList.remove('vip-preloading');
         this.listenForSupabaseAuth();
         this.startDepartureReminderEngine();
-        this.checkDriverInviteUrl();
 
         setInterval(() => {
             if (this.state.activeSection === 'dashboard') this.updateDynamicSchedules();
@@ -47,7 +48,9 @@ const app = {
 
         // Actualiser quand l'utilisateur revient sur l'application
         document.addEventListener('visibilitychange', () => {
-            if (document.visibilityState === 'visible' && this.state.currentUser) this.syncWithSupabase();
+            if (document.visibilityState !== 'visible' || !this.state.currentUser) return;
+            if (this.isSessionExpired()) this.expireSession();
+            else this.syncWithSupabase();
         });
     },
 
@@ -168,13 +171,58 @@ const app = {
         });
     },
 
+    // Déconnexion après 24 h sans activité
+    SESSION_TIMEOUT_MS: 24 * 60 * 60 * 1000,
+    _lastTouch: 0,
+
+    touchActivity: function() {
+        if (!this.state.currentUser || Date.now() - this._lastTouch < 60000) return;
+        this._lastTouch = Date.now();
+        localStorage.setItem('vip_last_activity', String(this._lastTouch));
+    },
+
+    isSessionExpired: function() {
+        const last = Number(localStorage.getItem('vip_last_activity'));
+        // Un chauffeur qui partage sa position est actif
+        return !!last && this._driverWatchId === null && Date.now() - last >= this.SESSION_TIMEOUT_MS;
+    },
+
+    watchInactivity: function() {
+        ['pointerdown', 'keydown'].forEach(type => document.addEventListener(type, () => {
+            if (this.state.currentUser && this.isSessionExpired()) this.expireSession();
+            else this.touchActivity();
+        }, { passive: true }));
+    },
+
+    expireSession: async function() {
+        await this.endSession();
+        this.showSection('login');
+        this.showModalAlert("Par mesure de sécurité, votre session a expiré après 24 heures d'inactivité.\n\nReconnectez-vous : un code vous sera envoyé par email.", "Session Expirée", "warning");
+    },
+
+    forgetPage: function() {
+        ['vip_last_activity', 'vip_last_section', 'vip_last_admin_tab'].forEach(k => localStorage.removeItem(k));
+        this._lastTouch = 0;
+    },
+
     restoreSession: async function() {
+        const section = localStorage.getItem('vip_last_section');
+        const tab = localStorage.getItem('vip_last_admin_tab');
         try {
-            if (window.vipSupabase && await window.vipSupabase.getSession()) await this.openSession();
+            if (window.vipSupabase && await window.vipSupabase.getSession()) {
+                if (this.isSessionExpired()) return await this.expireSession();
+                if (await this.openSession()) {
+                    // Revenir sur la page affichée avant l'actualisation ; showSection vérifie le rôle
+                    if (['dashboard', 'kyc-verification', 'reviews'].includes(section)) this.showSection(section);
+                    if (this.state.activeSection === 'admin' && tab) this.showAdminTab(tab);
+                    return;
+                }
+            }
         } catch (err) {
             console.warn('[Session]', err.message);
             this.showToast("Connexion au serveur impossible. Vérifiez votre réseau.", "warning");
         }
+        this.showSection('home-login');
     },
 
     // Après toute connexion réussie : charge le profil, les données, puis ouvre le bon espace
@@ -194,6 +242,7 @@ const app = {
             return false;
         }
         this.applyContext(ctx);
+        this.touchActivity();
         await this.loadData();
         this.routeUserDashboard();
         return true;
@@ -268,6 +317,7 @@ const app = {
     },
 
     endSession: async function() {
+        this.forgetPage();
         this.clearSession();
         await window.vipSupabase.signOut();
         this.showSection('home-login');

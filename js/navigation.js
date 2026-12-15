@@ -62,6 +62,7 @@ Object.assign(app, {
 
         // Enregistrer la section active
         this.state.activeSection = sectionId;
+        if (user && ['dashboard', 'kyc-verification', 'reviews', 'admin', 'driver'].includes(sectionId)) localStorage.setItem('vip_last_section', sectionId);
 
         // Réinitialiser les sélections temporaires
         this.state.selectedTime = null;

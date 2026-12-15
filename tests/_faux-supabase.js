@@ -17,22 +17,22 @@ module.exports = async function fakeSupabase(seed) {
 
   // Une requête à la fois : le rôle est porté par la connexion
   const run = (who, fn) => (queue = queue.catch(() => {}).then(async () => {
-    await db.exec(`RESET ROLE; SELECT set_config('test.uid', '${who.uid || ''}', false), set_config('test.role', '${who.role}', false); SET ROLE ${who.role};`);
+    await db.exec(`RESET ROLE; SELECT set_config('test.uid', '${who.uid || ''}', false), set_config('test.role', '${who.role}', false), set_config('test.amr', '${who.amr || ''}', false); SET ROLE ${who.role};`);
     try { return await fn(); } finally { await db.exec('RESET ROLE'); }
   }));
   const root = (sql, p) => (queue = queue.catch(() => {}).then(async () => { await db.exec('RESET ROLE'); return (await db.query(sql, p)).rows; }));
 
-  const session = u => {
+  const session = (u, amr = 'otp') => {
     const exp = Math.floor(Date.now() / 1000) + 3600;
     const user = { id: u.id, email: u.email, aud: 'authenticated', role: 'authenticated', app_metadata: {}, user_metadata: {}, created_at: new Date().toISOString() };
-    return { access_token: `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: u.id, email: u.email, exp, role: 'authenticated' })}.${b64('x')}`, token_type: 'bearer', expires_in: 3600, expires_at: exp, refresh_token: 'r-' + u.id, user };
+    return { access_token: `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: u.id, email: u.email, exp, role: 'authenticated', amr })}.${b64('x')}`, token_type: 'bearer', expires_in: 3600, expires_at: exp, refresh_token: 'r-' + u.id, user };
   };
   const identify = h => {
     if (h.apikey === SERVICE) return { role: 'service_role' };
     const token = String(h.authorization || '').replace('Bearer ', '');
     try {
       const p = JSON.parse(Buffer.from(token.split('.')[1], 'base64url'));
-      if (p.sub) return { role: 'authenticated', uid: p.sub, email: p.email };
+      if (p.sub) return { role: 'authenticated', uid: p.sub, email: p.email, amr: p.amr };
     } catch (e) { /* visiteur */ }
     return { role: 'anon' };
   };
@@ -43,7 +43,7 @@ module.exports = async function fakeSupabase(seed) {
       if (body.refresh_token) return [200, session(await userBy('id', body.refresh_token.slice(2)))];
       const u = await userBy('email', body.email);
       if (!u || !passwords.has(body.email) || passwords.get(body.email) !== body.password) return [400, { code: 'invalid_credentials', error_code: 'invalid_credentials', msg: 'Invalid login credentials' }];
-      return [200, session(u)];
+      return [200, session(u, 'password')];
     }
     if (path === 'otp') {
       if (!await userBy('email', body.email)) await root('INSERT INTO auth.users VALUES ($1, $2, NULL, $3)', [crypto.randomUUID(), body.email, JSON.stringify(body.data || {})]);

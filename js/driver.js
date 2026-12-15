@@ -109,10 +109,11 @@ Object.assign(app, {
 
     checkDriverInviteUrl: function() {
         const params = new URLSearchParams(window.location.search);
-        if (!params.get('driver_invite')) return;
+        if (!params.get('driver_invite')) return false;
         const invite = { email: this.normalizeEmail(params.get('email')), token: params.get('token'), type: params.get('type') || 'magiclink' };
         window.history.replaceState(null, '', window.location.pathname);
         this.openDriverActivationPage(invite);
+        return true;
     },
 
     requestDriverCode: async function() {

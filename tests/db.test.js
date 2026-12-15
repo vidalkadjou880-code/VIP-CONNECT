@@ -72,6 +72,15 @@ test('chacun ne voit que ses données et ne peut pas se promouvoir', async () =>
   await assert.rejects(as(ALICE, 'SELECT * FROM vip_claim_reminders()'), /permission denied/);
 });
 
+test('un mot de passe seul ne donne accès à rien sans le code email', async () => {
+  await db.exec(`SELECT set_config('test.amr', 'password', false)`);
+  try {
+    for (const t of ['vip_users', 'vip_reservations', 'vip_settings']) assert.equal((await as(ADMIN, `SELECT * FROM ${t}`)).length, 0, t);
+    assert.equal((await rpc(ADMIN, 'vip_my_context()')).error, 'not_authenticated');
+    assert.equal(await rpc(ADMIN, 'vip_is_admin()'), false);
+  } finally { await db.exec(`SELECT set_config('test.amr', '', false)`); }
+});
+
 test("un numéro déjà pris n'est pas récupérable par un autre compte", async () => {
   const eve = '00000000-0000-0000-0000-0000000000ee';
   await root(`INSERT INTO auth.users VALUES ('${eve}','eve@x.cm',now(),'{}')`);

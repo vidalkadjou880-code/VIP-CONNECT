@@ -1,7 +1,7 @@
 const { supabase, serviceKey, sendEmail, env, safeEqual } = require('../_lib');
 const { reminderHtml, seatLabel } = require('../_emails');
 
-// Rappels de départ (moins de 2 h, moins de 1 h), déclenchés par .github/workflows/rappels-depart.yml
+// Rappels de départ (moins de 2 h, moins de 1 h), déclenchés par supabase/rappels-cron.sql
 module.exports = async (req, res) => {
   const secret = env('CRON_SECRET');
   if (!secret || !safeEqual(req.headers.authorization || '', `Bearer ${secret}`)) {

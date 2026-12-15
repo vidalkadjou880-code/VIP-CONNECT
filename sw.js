@@ -4,7 +4,7 @@
  * et les rappels de départ.
  */
 
-const CACHE_NAME = 'vip-connect-v19';
+const CACHE_NAME = 'vip-connect-v21';
 
 self.addEventListener('install', (event) => {
     self.skipWaiting();

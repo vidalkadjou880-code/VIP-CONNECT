@@ -9,16 +9,16 @@ La base et le site changent **ensemble** : l'ancien site ne fonctionne plus apr�
 - [ ] Supabase > Authentication > URL Configuration : y mettre l'adresse du site.
 - [ ] Supabase > Authentication > Providers > Email : laisser « Confirm email » activé.
 - [ ] Vercel > Settings > Environment Variables : renseigner les variables de [.env.example](.env.example).
-- [ ] GitHub > Settings > Secrets and variables > Actions : secret `CRON_SECRET` (même valeur que sur Vercel) et variable `APP_URL`.
 
 ## 2. Publier
 
 - [ ] Exécuter `supabase/migrations/20261215120000_securite_roles_reservations.sql` dans Supabase > SQL Editor.
 - [ ] Publier le code aussitôt après.
+- [ ] Exécuter `supabase/rappels-cron.sql` après y avoir mis les deux valeurs (rappels de départ).
 
 ## 3. Juste après
 
-- [ ] **Administration** : cliquer sur « Mot de passe oublié » avec l'adresse email du compte administrateur et choisir un mot de passe. Tous les autres comptes administrateurs ont perdu ce rôle.
+- [ ] **Administration** : cliquer sur « Mot de passe oublié » avec l'adresse email du compte administrateur et choisir un mot de passe. Un code par email est ensuite demandé à chaque connexion. Tous les autres comptes administrateurs ont perdu ce rôle.
 - [ ] Console > Code QR & Alertes SOS : relever le **nouveau code** de contrôle des billets. L'ancien (2846) était public.
 - [ ] **Chauffeurs** : chacun doit réactiver son compte (Console > Chauffeurs > bouton « Email »).
 - [ ] **Clients** : prévenir qu'un nouveau mot de passe est nécessaire, par « Mot de passe oublié ».
@@ -32,7 +32,7 @@ La base et le site changent **ensemble** : l'ancien site ne fonctionne plus apr�
 - [ ] Réserver, recevoir l'email, scanner le QR code avec un téléphone.
 - [ ] Marquer la réservation réglée, puis valider l'embarquement.
 - [ ] Tester le bouton SOS et la réception de l'alerte.
-- [ ] GitHub > Actions > « Rappels de départ » > Run workflow : doit se terminer en vert.
+- [ ] Supabase > Integrations > Cron : la tâche `vip-rappels-depart` s'exécute toutes les 10 minutes sans erreur.
 
 ## En cas de problème
 
