@@ -16,3 +16,6 @@ scratch_*.txt
 
 # Videos publicitaires (non publiees sur le site)
 videos-annonces/
+
+# Sauvegardes de la base (donnees personnelles)
+sauvegardes/
